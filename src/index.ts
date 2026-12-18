@@ -112,6 +112,46 @@ app.command('/weight', async ({ command, ack, respond }) => {
 });
 
 
+const moons: Record<string, { fact: string; image: string }> = {
+    io: {
+        fact: "Io is the most volcanically active place in the solar system, with hundreds of volcanoes!",
+        image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Io_highest_resolution_natural_color.png/960px-Io_highest_resolution_natural_color.png",
+    },
+    europa: {
+        fact: "Europa has a huge salty ocean hiding under its icy shell. Maybe something swims there!",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtRDaDj66sScn08gloFfwDQk2JeG3xocggFyF1NN89tQ&s=10",
+    },
+    ganymede: {
+        fact: "Ganymede is the biggest moon in the solar system, even bigger than Mercury!",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQI6zOjQbAYaAsxDpwBvuWvfDFo8MXvVN8za3jjsL0MjQ&s",
+    },
+    callisto: {
+        fact: "Callisto is covered in craters and has one of the oldest surfaces we know of.",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQhtCGZ_QqgATkT2YCdlP-R7psQVchSxXoQow3Uty5jhw&s=10",
+    },
+};
+
+app.command("/moon", async ({ command, ack, respond }) => {
+    await ack();
+    const name = command.text.trim().toLowerCase();
+    const moon = moons[name];
+
+    if (!moon) {
+        await respond(`I know these moons: ${Object.keys(moons).join(", ")}. Try \`/moon io\``);
+        return;
+    }
+
+    await respond({
+        response_type: "in_channel",
+        text: moon.fact,
+        blocks: [
+            { type: "section", text: { type: "mrkdwn", text: `*${name.toUpperCase()}*\n${moon.fact}` } },
+            { type: "image", image_url: moon.image, alt_text: name },
+        ],
+    });
+});
+
+
 (async () => {
     await app.start(Number(process.env.PORT) || 3000);
     app.logger.info("Jupiterian is alive!");
