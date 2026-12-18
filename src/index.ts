@@ -1,10 +1,7 @@
 import { App } from "@slack/bolt";
 import { config } from "dotenv";
 
-const dotenvResult = config();
-if (dotenvResult.error) {
-    throw new Error(`Could not load .env from the current working directory: ${dotenvResult.error.message}`);
-}
+config(); // fine if .env doesn't exist; we validate below
 
 const token = process.env.SLACK_BOT_TOKEN;
 const signingSecret = process.env.SLACK_SIGNING_SECRET;
@@ -14,22 +11,108 @@ if (!token || !signingSecret) {
         !token && "SLACK_BOT_TOKEN",
         !signingSecret && "SLACK_SIGNING_SECRET",
     ].filter(Boolean).join(" and ");
-    throw new Error(`Missing ${missing}. Add them to the .env file in the process working directory or set them in the environment.`);
+    throw new Error(`Missing ${missing}. Add them to .env or set them in the environment.`);
 }
 
-const app = new App({
-    token,
-    signingSecret,
+const app = new App({ token, signingSecret });
+
+app.event("member_joined_channel", async ({ event, client }) => {
+    if (event.channel !== process.env.CHANNEL_ID) return;
+
+    await client.chat.postMessage({
+        channel: event.channel,
+        text: `Welcome <@${event.user}>!`,
+        blocks: [
+            {
+                type: "section",
+                text: { type: "mrkdwn", text: `Welcome <@${event.user}>! 🪐 I'm the Jupiterian.` },
+            },
+            {
+                type: "actions",
+                elements: [
+                    {
+                        type: "button",
+                        text: { type: "plain_text", text: "Tell me about Jupiter!" },
+                        action_id: "jupiter_button",
+                    },
+                ],
+            },
+        ],
+    });
 });
 
-(async () => {
+app.action("jupiter_button", async ({ ack, body, client }) => {
+    await ack();
+    if (!body.channel) return;
 
-    app.event("member_joined_channel", async ({ event, say }) => {
-        if(event.channel === process.env.CHANNEL_ID) {
-            await say(`Welcome to the jupiterian-space, <@${event.user}>!`);
-        }
+    const text = `Hey <@${body.user.id}>! On Jupiter, my friends and I fly around all day through huge colorful clouds. A day there lasts only ~10 hours, and my home has a storm bigger than Earth! But here I love the greenery, open sky and water. Want to know more about Jupiter?`;
+
+    await client.chat.postMessage({
+        channel: body.channel.id,
+        text, // fallback
+        blocks: [
+            { type: "section", text: { type: "mrkdwn", text } }, // <-- this makes the text visible
+            {
+                type: "actions",
+                elements: [
+                    {
+                        type: "button",
+                        text: { type: "plain_text", text: "Yes, Please!" },
+                        action_id: "positive",
+                    },
+                    {
+                        type: "button",
+                        text: { type: "plain_text", text: "No!" },
+                        action_id: "negative",
+                    },
+                ],
+            },
+        ],
     });
+});
 
-    await app.start(process.env.PORT || 3000);
+app.action("positive", async ({ ack, body, client }) => {
+    await ack();
+    if (!body.channel) return;
+
+    await client.chat.postMessage({
+        channel: body.channel.id,
+        text: `Great! Jupiter is the largest planet in our solar system. It has a strong magnetic field and dozens of moons. The Great Red Spot is a giant storm that has been raging for centuries. Jupiter is mostly hydrogen and helium, and it spins so fast that it bulges at the equator and flattens at the poles. It's a fascinating place! 🪐`,
+    });
+});
+
+app.action("negative", async ({ ack, body, client }) => {
+    await ack();
+    if (!body.channel) return;
+
+    await client.chat.postMessage({
+        channel: body.channel.id,
+        text: `No worries! If you ever want to learn more about Jupiter, just click the button again! 🚀`,
+    });
+});
+
+const facts = [
+  "A day on Jupiter lasts only about 10 hours!",
+  "Jupiter has more than 90 known moons.",
+  "Jupiter is so big that all other planets could fit inside it.",
+  "Jupiter's Great Red Spot is a storm larger than Earth.",
+  "Jupiter has faint rings, just like Saturn."
+];
+
+app.command('/jupiter-fact', async ({ ack, say }) => {
+  await ack();
+  await say(facts[Math.floor(Math.random() * facts.length)]);
+});
+
+app.command('/weight', async ({ command, ack, respond }) => {
+  await ack();
+  const kg = parseFloat(command.text);
+  if (isNaN(kg)) return respond("Tell me your weight like this: `/weight 50`");
+  await respond(`On Jupiter you'd weigh about *${(kg * 2.4).toFixed(1)} kg*! No wonder I fly instead of walk.`);
+});
+
+
+(async () => {
+    await app.start(Number(process.env.PORT) || 3000);
     app.logger.info("Jupiterian is alive!");
 })();
