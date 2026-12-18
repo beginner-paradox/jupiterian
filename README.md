@@ -32,5 +32,8 @@ Example:
 ### Slack Channel
 Link : https://hackclub.enterprise.slack.com/archives/C0CTUH9Q7K8
 
+### How to run??
+Just add @beginner-bot into your channel and chill. Jupiterian will welcome new-comers and give them knowledge about jupiter.
+
 ### Process
 I followed the advent guide, and it was more than enough to built slack bot. I designed bot's profle pic in canva, and tracked its time using lapse.
