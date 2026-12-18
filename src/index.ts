@@ -99,16 +99,25 @@ const facts = [
   "Jupiter has faint rings, just like Saturn."
 ];
 
-app.command('/jupiter-fact', async ({ ack, say }) => {
-  await ack();
-  await say(facts[Math.floor(Math.random() * facts.length)]);
+app.command("/jupiter-fact", async ({ ack, say }) => {
+    await ack();
+    const fact = facts[Math.floor(Math.random() * facts.length)] ?? "Jupiter is huge! 🪐";
+    await say(fact);
 });
 
-app.command('/weight', async ({ command, ack, respond }) => {
-  await ack();
-  const kg = parseFloat(command.text);
-  if (isNaN(kg)) return respond("Tell me your weight like this: `/weight 50`");
-  await respond(`On Jupiter you'd weigh about *${(kg * 2.4).toFixed(1)} kg*! No wonder I fly instead of walk.`);
+app.command("/weight", async ({ command, ack, respond }) => {
+    await ack();
+    const kg = parseFloat(command.text);
+
+    if (isNaN(kg)) {
+        await respond("Tell me your weight like this: `/weight 50`");
+        return;
+    }
+
+    await respond({
+        response_type: "in_channel",
+        text: `On Jupiter you'd weigh about *${(kg * 2.4).toFixed(1)} kg*! 🏋️ No wonder I fly instead of walk.`,
+    });
 });
 
 
